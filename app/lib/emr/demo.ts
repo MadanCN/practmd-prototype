@@ -1,3 +1,5 @@
+import { tabSlot, type Row } from "./client";
+
 // The demo clinic's sign-ins, shown on the start page on purpose. They open made-up data only.
 // Remove this file, and change the demo passwords, before the project holds anything real.
 export const DEMO_PASSWORD = "7b8MC-8g2Ux-Hshvr-7x";
@@ -12,4 +14,16 @@ export const PERSONAS: { group: string; note: string; people: Persona[] }[] = [
 export const demoEmail = (key: string) => `${key}@demo.practmd.test`;
 /** The persona chosen on the start page, carried as ?demo=key. */
 export const chosen = () => { if (typeof window === "undefined") return null; const k = new URLSearchParams(location.search).get("demo"), p = PERSONAS.flatMap((g) => g.people).find((x) => x.key === k); return p ? { ...p, email: demoEmail(p.key) } : null; };
-export const clearChosen = () => { const u = new URL(location.href); if (u.searchParams.has("demo")) { u.searchParams.delete("demo"); history.replaceState(history.state, "", u); } };
+export const clearChosen = () => { const u = new URL(location.href); if (u.searchParams.has("demo")) { u.searchParams.delete("demo"); u.searchParams.delete("go"); history.replaceState(history.state, "", u); } };
+/** This tab's persona, remembered after the address bar is tidied, so signing in again is one press. */
+export const tabPersona = () => { const s = tabSlot(), p = PERSONAS.flatMap((g) => g.people).find((x) => x.key === s); return p ? { ...p, email: demoEmail(p.key) } : null; };
+/** The made-up patient of one walkthrough. */
+export const guideKey = () => { const s = tabSlot(); return /^guide-[a-z0-9]{8,}$/.test(s) ? s : ""; };
+const NAMES = [["Elena", "Brooks", "Female"], ["Samuel", "Ortega", "Male"], ["Priscilla", "Nolan", "Female"], ["Andre", "Whitfield", "Male"], ["Hannah", "Lindqvist", "Female"], ["Mateo", "Farrell", "Male"], ["Joanna", "Pike", "Female"], ["Victor", "Amsel", "Male"]];
+const SAID: [RegExp, string][] = [[/supports you/i, "My sister, she lives nearby"], [/different in three/i, "Sleep through the night and enjoy work again"], [/primary care/i, "Dr. Lowell, Park Avenue Family Medicine"], [/pharmacy/i, "Alder Street Pharmacy, 585-555-0190"], [/allerg/i, "None that I know of"], [/medication/i, "Melatonin 3 mg at night"], [/condition/i, "None"], [/./, "Constant worry and poor sleep since the summer"]];
+/** Believable answers for a walkthrough patient. The same patient always gets the same ones. */
+export function guideFill(email: string) {
+  const n = [...email].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), [first_name, last_name, sex] = NAMES[n % NAMES.length], home = { line1: `${100 + (n % 800)} Alder Street`, city: "Rochester", state: "NY", zip: "14607" };
+  return { about: { first_name, last_name, sex, dob: `19${80 + (n % 18)}-0${1 + (n % 9)}-1${n % 9}`, phone: "585-555-01" + String(10 + (n % 89)), ...home }, guardian: { g_first: "Dana", g_last: last_name, g_rel: "Parent", g_phone: "585-555-0144" }, child: { first_name: "Theo", last_name, sex: "Male", dob: "2014-05-19", ...home }, card: { member_id: `W${100000000 + (n % 899999999)}`, group_no: "0067-114", plan_type: "PPO" },
+    answers: (schema: Row[]) => Object.fromEntries(schema.filter((q) => q.type !== "content").map((q, i) => { const v = q.values ?? [], no = /better off dead|hurting yourself|suicid|hospital/i.test(q.label), t = q.type; return [q.key, t === "checkbox" ? true : t === "selectboxes" ? (v[0] ? { [v[0].value]: true } : {}) : t === "radio" || t === "select" ? (no ? (v.find((o: Row) => o.value === "No") ?? v[0])?.value : v[v.length > 3 ? 1 + ((n + i) % 2) : 0]?.value) : t === "signature" ? `${first_name} ${last_name}` : t === "day" || t === "datetime" ? new Date().toISOString().slice(0, 10) : t === "number" ? 1 : (SAID.find(([k]) => k.test(q.label)) ?? SAID[SAID.length - 1])[1]]; })) };
+}

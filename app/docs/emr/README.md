@@ -4,9 +4,9 @@ Live at https://practmd-prototype.vercel.app/emr. Five apps on one database: `/e
 
 ## Run it
 
-1. Apply `supabase/migrations/0010` to `0015`. They only add tables, functions and one storage bucket whose names start with `emr`.
+1. Apply `supabase/migrations/0010` to `0016`. They only add tables, functions and one storage bucket whose names start with `emr`.
 2. Deploy `supabase/functions/emr-api` with JWT verification off. The function checks the caller itself.
-3. Optional demo tenant: replace `__DEMO_PASSWORD__` in `supabase/seed_emr_demo.sql` and run it. Never run it where real patients exist, and never commit the password.
+3. Optional demo tenant: replace `__DEMO_PASSWORD__` in `supabase/seed_emr_demo.sql` and run it. Never run it where real patients exist, and never commit the password. Then run `supabase/seed_emr_demo_journey.sql`, which marks the tenant as a demo and turns on the walkthrough.
 4. `npm install && npm run dev`. `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` point the app elsewhere. The fallback in `lib/emr/client.ts` is a publishable key, which is meant to be public: access is decided by row level security.
 
 ## Function secrets, all optional
@@ -19,9 +19,13 @@ Live at https://practmd-prototype.vercel.app/emr. Five apps on one database: `/e
 
 LiveKit: `cd infra/livekit`, set `LIVEKIT_DOMAIN`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`, `docker compose up -d`, open TCP 443 and 7881, UDP 3478 and 50000 to 50200, then set the three secrets with `LIVEKIT_URL=wss://<domain>`.
 
+## Walkthrough
+
+`/emr/demo` leads a presenter through one made-up patient, from sign-up to signed note, and ticks each step as it happens. It works only for addresses starting `guide-` in a tenant whose entitlements hold `demo: true`. Remove that flag, `lib/emr/demo.ts` and the `emr_demo_*` functions before real use.
+
 ## Test
 
-`psql -f supabase/tests/emr.test.sql` against a seeded database. It runs in a transaction and rolls back.
+`psql -f supabase/tests/emr.test.sql` and `journey.test.sql` against a seeded database. Each runs in a transaction and rolls back.
 
 ## Notes
 

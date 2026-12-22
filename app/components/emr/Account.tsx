@@ -1,0 +1,23 @@
+"use client";
+import { useState } from "react";
+import { list, readPref, rpc, savePref, sb, type Row } from "@/lib/emr/client";
+import { ROLES, date } from "@/lib/emr/format";
+import { useMe } from "./session";
+import { Area, Block, Btn, Empty, Fact, Facts, Field, Modal, Page, Pick, Status, Table, Toggle, Trouble, useAct, useLoad } from "./ui";
+
+const KINDS: [string, string, string][] = [["task", "Work given to me", "A task is assigned or handed to you"], ["visit", "Visits booked, moved or cancelled", "On your schedule, or by your patients"], ["arrival", "Patients arriving", "Checked in or waiting in the video lobby"], ["message", "Patient messages", "In conversations you own"], ["chat", "Team chat", "New messages in your conversations. Mentions always come through"]];
+export function Password() {
+  const [a, setA] = useState(""), [b, setB] = useState(""), [err, setErr] = useState(""), act = useAct();
+  const go = async () => { setErr(""); if (a.length < 10 || !/[a-z]/i.test(a) || !/\d/.test(a)) return setErr("Use at least 10 characters with a letter and a number."); if (a !== b) return setErr("The two passwords do not match."); await act(async () => { const { error } = await sb().auth.updateUser({ password: a }); if (error) throw new Error(error.message); }, "Password changed", () => { setA(""); setB(""); }); };
+  return <Block title="Password"><div className="flex max-w-[420px] flex-col gap-4"><Field label="New password" type="password" value={a} set={setA} auto="new-password" hint="At least 10 characters, with a letter and a number" /><Field label="Type it again" type="password" value={b} set={setB} auto="new-password" />{err && <Trouble error={err} />}<div><Btn label="Change password" disabled={!a || !b} onClick={go} /></div></div></Block>;
+}
+export function FeedbackForm({ open, close }: { open: boolean; close: () => void }) {
+  const act = useAct(), [k, setK] = useState("problem"), [t, setT] = useState("");
+  return <Modal open={open} close={close} title="Tell PractMD" actions={<Btn label="Send" kind="primary" disabled={!t.trim()} onClick={() => act(() => rpc("emr_feedback_send", { d: { kind: k, body: t, page: location.pathname.replace(/[0-9a-f-]{36}/g, "id") } }), "Thank you. We read every one", () => { setT(""); close(); })} />}><Pick label="What is it?" value={k} set={setK} options={[{ value: "problem", label: "Something is wrong" }, { value: "idea", label: "An idea" }, { value: "praise", label: "Something works well" }]} /><Area label="Tell us more" value={t} set={setT} rows={4} hint="Do not include patient details" /></Modal>;
+}
+export default function Account() {
+  const { me, refresh } = useMe(), act = useAct(), [n, setN] = useState(me.name), { data: m, setData } = useLoad(async () => (await readPref<Record<string, boolean>>("muted")) ?? {}, []), { data: fb } = useLoad(() => list("feedback", { eq: { user_id: me.user_id }, order: "created_at", desc: true, limit: 20 }), []);
+  const mute = (k: string, on: boolean) => { const v = { ...m, [k]: !on }; setData(v); void act(() => savePref("muted", v)); };
+  return <Page title="Your account"><div className="grid items-start gap-5 lg:grid-cols-2"><div className="flex flex-col gap-5"><Block title="You"><div className="flex flex-col gap-4"><Facts cols={2}><Fact k="Email">{me.email}</Fact><Fact k="Role">{ROLES[me.role]}</Fact></Facts>{me.provider || me.kind === "platform" ? me.provider && <p className="text-ink2">Your name comes from your provider record. Ask your clinic administrator to change it.</p> : <div className="flex max-w-[420px] items-end gap-2"><Field label="Name" value={n} set={setN} /><Btn label="Save" onClick={() => act(() => rpc("emr_rename_me", { p_name: n }), "Saved", () => refresh())} /></div>}</div></Block><Password /></div>
+    <div className="flex flex-col gap-5">{me.kind === "staff" && <Block title="Tell me about"><div className="flex flex-col gap-4">{KINDS.map(([k, l, h]) => <Toggle key={k} label={l} hint={h} value={!m?.[k]} set={(v) => mute(k, v)} />)}<p className="text-[13px] text-ink2">Safety alerts and overdue work given to you cannot be switched off.</p></div></Block>}<Block title="What you told PractMD" flush><Table<Row> label="Feedback" rows={fb} empty={<Empty title="Nothing sent yet" sub="Use Feedback at the foot of the menu." />} cols={[{ key: "b", head: "You wrote", cell: (f) => <><span className="line-clamp-2">{f.body}</span>{f.reply && <span className="mt-1 block text-ink2">PractMD: {f.reply}</span>}</> }, { key: "s", head: "Status", cell: (f) => <Status s={f.status} /> }, { key: "d", head: "Sent", cell: (f) => date(f.created_at) }]} /></Block></div></div></Page>;
+}

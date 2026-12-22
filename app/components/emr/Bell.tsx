@@ -1,0 +1,18 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { AtSign, Bell as BellIcon, CalendarDays, CheckSquare, CreditCard, FileText, HeartPulse, LogIn, MessageSquare, MessagesSquare, ShieldCheck, TriangleAlert, type LucideIcon } from "lucide-react";
+import { useToast } from "@astryxdesign/core/Toast";
+import { list, rpc, type Row } from "@/lib/emr/client";
+import { ago } from "@/lib/emr/format";
+import { Btn, Empty, Pop, useLoad } from "./ui";
+
+const ICON: Record<string, LucideIcon> = { task: CheckSquare, safety: TriangleAlert, escalation: TriangleAlert, visit: CalendarDays, appointment: CalendarDays, booking: CalendarDays, arrival: LogIn, message: MessageSquare, chat: MessagesSquare, mention: AtSign, insurance: ShieldCheck, form: FileText, document: FileText, payment: CreditCard, plan: HeartPulse, refill: HeartPulse };
+/** What happened while you were working. New ones also appear on screen for a moment. */
+export default function Bell({ to, onNew, patient }: { to: (n: Row) => string; onNew?: () => void; patient?: string }) {
+  const r = useRouter(), toast = useToast(), seen = useRef<number | null>(null), { data, reload } = useLoad(() => list("notices", { order: "id", desc: true, limit: 40, ...(patient ? { eq: { patient_id: patient } } : {}) }), [patient], 8000), un = (data ?? []).filter((n) => !n.read_at), [now, setNow] = useState(0);
+  useEffect(() => { if (!data) return; const top = data[0]?.id ?? 0; if (seen.current !== null) { const fresh = data.filter((n) => n.id > seen.current! && !n.read_at); for (const n of fresh.slice(0, 2).reverse()) toast({ body: n.title }); if (fresh.length) onNew?.(); } seen.current = Math.max(top, seen.current ?? 0); }, [data, toast, onNew]);
+  const read = (id?: number) => rpc("emr_notices_read", id ? { p: id } : {}).then(reload).catch(() => {}); void now;
+  return <Pop width={380} button={(t, open) => <span className="relative inline-flex"><Btn label={un.length ? `Notifications, ${un.length} new` : "Notifications"} iconOnly kind="ghost" icon={<BellIcon size={18} />} onClick={() => { setNow(Date.now()); t(); }} />{un.length > 0 && !open && <span aria-hidden className="num pointer-events-none absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-[#c23b3b] px-1 text-center text-[11px] font-medium leading-[18px] text-white">{un.length > 9 ? "9+" : un.length}</span>}</span>}>{(close) => <div><div className="flex items-center justify-between border-b border-rule px-4 py-2.5"><span className="font-medium">Notifications</span>{un.length > 0 && <Btn label="Mark all read" size="sm" kind="ghost" onClick={() => read()} />}</div><ul className="max-h-[60dvh] overflow-y-auto">{data?.length ? data.map((n) => { const I = ICON[n.kind] ?? BellIcon; return <li key={n.id}><button onClick={() => { if (!n.read_at) void read(n.id); close(); const h = to(n); if (h) r.push(h); }} className={`flex w-full gap-3 border-b border-rule px-4 py-3 text-left hover:bg-sunk ${n.read_at ? "" : "bg-act-soft"}`}><I size={18} strokeWidth={1.6} className={`mt-0.5 flex-none ${["safety", "escalation"].includes(n.kind) ? "text-bad" : "text-act"}`} /><span className="min-w-0 flex-1"><span className={`block ${n.read_at ? "" : "font-medium"}`}>{n.title}</span>{n.body && <span className="line-clamp-2 block text-[13px] text-ink2">{n.body}</span>}<span className="num block text-[12px] text-ink2">{ago(n.created_at)}</span></span></button></li>; }) : <Empty title="Nothing yet" sub="Work, visits and messages meant for you appear here." />}</ul></div>}</Pop>;
+}
+export const staffLink = (n: Row) => (n.kind === "support" ? "/emr/hub/audit" : n.kind === "feedback" ? "" : n.link ? `/emr/ops${n.link}` : "");

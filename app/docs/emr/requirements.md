@@ -97,3 +97,16 @@ Admin Console provisions a tenant, the owner signs the agreement and sets up the
 | B2 | Unverified or out-of-network coverage must be acknowledged at booking | Built |
 | B3 | Charges hold when the provider cannot be billed | Built |
 | B4 | Claims, remittance, electronic eligibility, payments | Later |
+
+## 8. The patient journey (0016)
+
+- One **New patients** board replaces separate intake lists. A card moves by itself: signing up, insurance check, ready to book, booked, seen.
+- Work closes itself when the thing it asks for happens. Safety and license work needs a written outcome. Overdue work goes to a supervisor once.
+- Consents and scored forms are accepted by themselves. Only forms marked **Someone must read the answers** make a task.
+- Patients book and move their own visits, inside each provider's hours, license and rules, for visit types and providers the clinic allows. The waitlist holds an offered time.
+- The person who must act is told in the app, and the patient by email and in the portal. People can mute kinds of notice, but not safety alerts.
+- **Team chat** belongs to a patient and is for staff only: replies, mentions, reactions, and pins that show on the chart. No portal function returns it.
+- The chart **Summary** is arranged by each person. Allergies, alerts and pinned notes always stay in the side panel.
+- Care plans tick their own visit and form steps. Refills go to the patient's provider.
+- Claims are checked for gaps, then marked and downloaded. Payments are recorded, not taken. There is no clearinghouse or card processor.
+- Support access replaces signing in as a customer: a reason, a time limit, setup only, and the owner is told.

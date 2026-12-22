@@ -8,12 +8,15 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_Ba0dPlK
 export type Surface = "admin" | "staff" | "portal";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = Record<string, any>;
-const clients: Partial<Record<Surface, SupabaseClient>> = {};
+const clients: Record<string, SupabaseClient> = {};
 let current: Surface = "staff";
 /** Each surface keeps its own sign-in, so a provider and a patient can be open side by side. */
 export function useSurfaceClient(s: Surface) { current = s; }
+/** A demo persona opened from the start page or the walkthrough keeps its own sign-in in its own tab. */
+export const tabSlot = () => { if (typeof window === "undefined") return ""; try { const d = new URLSearchParams(location.search).get("demo"); if (d) sessionStorage.setItem("practmd-slot", d.replace(/[^a-z0-9-]/gi, "").slice(0, 40)); return sessionStorage.getItem("practmd-slot") ?? ""; } catch { return ""; } };
 export function sb(): SupabaseClient {
-  return (clients[current] ??= createClient(URL_, KEY, { auth: { storageKey: `practmd-emr-${current}`, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }));
+  const t = tabSlot(), k = `practmd-emr-${current}${t && `-${t}`}`;
+  return (clients[k] ??= createClient(URL_, KEY, { auth: { storageKey: k, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }));
 }
 
 export class AppError extends Error { hint?: string; constructor(m: string, hint?: string) { super(m); this.hint = hint; } }
@@ -63,3 +66,9 @@ export async function openFile(path: string) {
   const w = window.open("", "_blank"); const { data, error } = await sb().storage.from("emr-files").createSignedUrl(path, 60);
   if (error || !data) { w?.close(); fail(error ?? { message: "File not found" }); } if (w) { w.opener = null; w.location.href = data!.signedUrl; }
 }
+
+/** A person's own settings, kept with their account so they follow them between computers. */
+export async function savePref(key: string, value: unknown) { const { error } = await sb().from("emr_user_prefs").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "user_id,key" }); if (error) fail(error); }
+export async function readPref<T>(key: string): Promise<T | null> { return ((await list("user_prefs", { eq: { key } }))[0]?.value as T) ?? null; }
+/** Tells PractMD that a screen failed. Only the message and the page address are sent, with ids removed. */
+export const report = (m: string) => { void rpc("emr_feedback_send", { d: { kind: "error", body: m.slice(0, 400), page: location.pathname.replace(/[0-9a-f-]{36}/g, "id") } }).catch(() => {}); };

@@ -2,9 +2,9 @@
 import { setHomeZone } from "@/lib/emr/format";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { rpc, sb, useSurfaceClient as bindSurface, type Row, type Surface } from "@/lib/emr/client";
+import { report, rpc, sb, useSurfaceClient as bindSurface, type Row, type Surface } from "@/lib/emr/client";
 import { Btn, Field, Loading, Note, Trouble } from "./ui";
-import { DEMO_PASSWORD, chosen, clearChosen } from "@/lib/emr/demo";
+import { DEMO_PASSWORD, chosen, clearChosen, tabPersona } from "@/lib/emr/demo";
 import { Wordmark } from "./Brand";
 import Voice from "./Voice";
 import dynamic from "next/dynamic";
@@ -22,8 +22,11 @@ export function SignInFrame({ children, title, sub, aside }: { children: ReactNo
 }
 
 export function SignIn({ onDone, title, sub, aside, footer }: { onDone: () => void; title: string; sub?: string; aside: string; footer?: ReactNode }) {
-  const [demo] = useState(chosen), [email, setEmail] = useState(demo?.email ?? ""), [pw, setPw] = useState(demo ? DEMO_PASSWORD : ""), [err, setErr] = useState("");
+  const [demo] = useState(() => chosen() ?? tabPersona()), [auto] = useState(() => typeof window !== "undefined" && new URLSearchParams(location.search).has("go")), [email, setEmail] = useState(demo?.email ?? ""), [pw, setPw] = useState(demo ? DEMO_PASSWORD : ""), [err, setErr] = useState("");
   const go = async () => { setErr(""); if (!email || !pw) return setErr("Enter your email and password."); const { error } = await sb().auth.signInWithPassword({ email: email.trim(), password: pw }); if (error) setErr(/invalid/i.test(error.message) ? "That email and password do not match." : /fetch/i.test(error.message) ? "You appear to be offline. Check your connection and try again." : error.message); else { clearChosen(); onDone(); } };
+  // A walkthrough link opens the tab signed in. The demo password is public, and this never runs for a real account.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- runs once, on a link made for this
+  useEffect(() => { if (auto && demo && chosen()) void go(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return <SignInFrame title={title} sub={sub} aside={aside}><form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void go(); }}><Field label="Email" type="email" value={email} set={setEmail} auto="username" /><Field label="Password" type="password" value={pw} set={setPw} auto="current-password" />{err && <Trouble error={err} />}<Btn label="Sign in" kind="primary" size="lg" wide submit /></form>{demo && <p className="rounded-lg bg-act-soft px-3 py-2">Filled in for {demo.name}, {demo.role.toLowerCase()}. Press Sign in.</p>}{footer}<Link href="/" className="text-ink2 underline underline-offset-2">Choose another demo persona</Link></SignInFrame>;
 }
 
@@ -36,6 +39,8 @@ export function Session({ surface, kind, children, signIn, gate }: { surface: Su
   useEffect(() => { try { setClinicId(localStorage.getItem("practmd-emr-clinic") ?? ""); } catch {} void refresh(); }, [refresh]);
   // Signs out after 15 minutes without activity. A live video visit counts as activity.
   useEffect(() => { if (state !== "in") return; let last = Date.now(); const hit = () => { last = Date.now(); }; const ev = ["pointerdown", "keydown", "scroll", "emr-active"]; ev.forEach((e) => window.addEventListener(e, hit, { passive: true })); const t = setInterval(() => { if (Date.now() - last > IDLE_MS) { setTimedOut(true); void signOut(); } }, 15000); return () => { ev.forEach((e) => window.removeEventListener(e, hit)); clearInterval(t); }; }, [state, signOut]);
+  // A screen that breaks reports itself, so PractMD hears about it before the clinic calls.
+  useEffect(() => { if (state !== "in") return; const e = (x: ErrorEvent) => report(x.message), r = (x: PromiseRejectionEvent) => report(String(x.reason?.message ?? x.reason)); window.addEventListener("error", e); window.addEventListener("unhandledrejection", r); return () => { window.removeEventListener("error", e); window.removeEventListener("unhandledrejection", r); }; }, [state]);
   if (state === "load") return <div className="p-10"><Loading label="Opening PractMD" /></div>;
   if (state === "err") return <div className="mx-auto max-w-lg p-10"><Trouble error={err} retry={() => void refresh()} /></div>;
   if (state === "out" || !me) return <>{timedOut && <div className="fixed inset-x-0 top-3 z-50 mx-auto w-fit"><Note>You were signed out after 15 minutes without activity.</Note></div>}{signIn(() => { setTimedOut(false); void refresh(); })}</>;

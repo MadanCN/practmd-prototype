@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Copy, Plus, Trash2 } from "lucide-react";
-import { Block, Btn, Empty, Field, Note, Pick, Table, Tag, useAct, useLoad, type Opt } from "../ui";
+import { Block, Btn, Empty, Field, Note, Pick, Status, Table, Tabs, Tag, useAct, useLoad, type Opt } from "../ui";
 import { list, type Row } from "@/lib/emr/client";
 import { DAYS, ago, date, time, words } from "@/lib/emr/format";
 
@@ -9,9 +9,12 @@ export function InviteLink({ token, email }: { token: string; email: string }) {
   const act = useAct(), url = `${typeof location === "undefined" ? "" : location.origin}/emr/invite/${token}`;
   return <div className="flex flex-col gap-2"><Note tone="info">Send this link to {email}. It works once, expires in 24 hours and cannot be shown again.</Note><div className="flex items-end gap-2"><Field label="Invitation link" value={url} set={() => {}} /><Btn label="Copy" icon={<Copy size={16} />} onClick={() => act(() => navigator.clipboard.writeText(url), "Link copied")} /></div></div>;
 }
-export function AuditLog() {
-  const [q, setQ] = useState(""), { data } = useLoad(() => list("audit", { order: "id", desc: true, limit: 500 }), []); const rows = data?.filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q.toLowerCase())) ?? null;
-  return <Block title="Activity" flush action={<div className="w-64"><Field label="Filter" hideLabel placeholder="Filter by person, action or record" value={q} set={setQ} /></div>}><Table<Row> label="Audit log" rows={rows} page={50} empty={<Empty title="No activity matches" />} cols={[{ key: "w", head: "When", cell: (r) => <span className="num whitespace-nowrap">{date(r.created_at)}, {time(r.created_at)}</span> }, { key: "a", head: "Who", cell: (r) => r.actor_name }, { key: "d", head: "What", cell: (r) => `${words(r.action)} ${r.entity}` }, { key: "x", head: "Detail", cell: (r) => <span className="text-ink2">{r.detail}</span> }]} /></Block>;
+/** One log, opened at the question people actually ask: who saw a record, who changed access, what was sent. */
+export function AuditLog({ mail }: { mail?: boolean }) {
+  const [t, setT] = useState("all"), { data } = useLoad(() => list("audit", { order: "id", desc: true, limit: 1500 }), []), { data: out } = useLoad(() => (mail ? list("outbox", { order: "created_at", desc: true, limit: 500 }).catch(() => []) : Promise.resolve([])), [mail]);
+  const seen = (r: Row) => /open|view|read|print|export/i.test(r.action), acc = (r: Row) => /member|invite|permission|role|support|tenant|signed in|password/i.test(`${r.entity} ${r.action}`), rows = data && (t === "seen" ? data.filter(seen) : t === "access" ? data.filter((r) => acc(r) && !(seen(r) && !/support/.test(r.entity))) : t === "change" ? data.filter((r) => !seen(r)) : data);
+  return <><Tabs value={t} set={setT} items={[["all", "Everything"], ["seen", "Records opened"], ["change", "Changes"], ["access", "People and access"], ...(mail ? ([["mail", "Messages sent"]] as [string, string][]) : [])]} />{t === "mail" ? <Block title="Messages sent" flush><Table<Row> label="Messages" tools="audit-mail" rows={out} page={50} empty={<Empty title="Nothing sent yet" />} cols={[{ key: "t", head: "To", cell: (r) => r.to_email }, { key: "s", head: "Subject", cell: (r) => r.subject }, { key: "w", head: "Send at", cell: (r) => `${date(r.send_at)}, ${time(r.send_at)}`, sort: (r) => r.send_at }, { key: "st", head: "Status", cell: (r) => <Status s={r.status} /> }]} /></Block>
+    : <Block title={{ all: "Everything", seen: "Who opened a record", change: "What was changed", access: "People and access" }[t]!} flush><Table<Row> label="Audit log" tools="audit" rows={rows} page={50} empty={<Empty title="No activity of this kind" />} cols={[{ key: "w", head: "When", cell: (r) => <span className="num whitespace-nowrap">{date(r.created_at)}, {time(r.created_at)}</span>, sort: (r) => r.created_at }, { key: "a", head: "Who", cell: (r) => r.actor_name, sort: (r) => r.actor_name ?? "" }, { key: "d", head: "What", cell: (r) => `${words(r.action)} ${r.entity}` }, { key: "x", head: "Detail", cell: (r) => <span className="text-ink2">{r.detail}</span> }]} /></Block>}</>;
 }
 type Hours = Record<string, [string, string][]>;
 /** Weekly hours: any number of ranges per day. Used for clinics and locations. */
