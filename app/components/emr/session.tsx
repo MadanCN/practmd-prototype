@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import Link from "next/link";
 import { rpc, sb, useSurfaceClient as bindSurface, type Row, type Surface } from "@/lib/emr/client";
 import { Btn, Field, Loading, Note, Trouble } from "./ui";
+import { DEMO_PASSWORD, chosen, clearChosen } from "@/lib/emr/demo";
 import { Wordmark } from "./Brand";
 import Voice from "./Voice";
 import dynamic from "next/dynamic";
@@ -21,15 +22,15 @@ export function SignInFrame({ children, title, sub, aside }: { children: ReactNo
 }
 
 export function SignIn({ onDone, title, sub, aside, footer }: { onDone: () => void; title: string; sub?: string; aside: string; footer?: ReactNode }) {
-  const [email, setEmail] = useState(""), [pw, setPw] = useState(""), [err, setErr] = useState("");
-  const go = async () => { setErr(""); if (!email || !pw) return setErr("Enter your email and password."); const { error } = await sb().auth.signInWithPassword({ email: email.trim(), password: pw }); if (error) setErr(/invalid/i.test(error.message) ? "That email and password do not match." : /fetch/i.test(error.message) ? "You appear to be offline. Check your connection and try again." : error.message); else onDone(); };
-  return <SignInFrame title={title} sub={sub} aside={aside}><form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void go(); }}><Field label="Email" type="email" value={email} set={setEmail} auto="username" /><Field label="Password" type="password" value={pw} set={setPw} auto="current-password" />{err && <Trouble error={err} />}<Btn label="Sign in" kind="primary" size="lg" wide submit /></form>{footer}</SignInFrame>;
+  const [demo] = useState(chosen), [email, setEmail] = useState(demo?.email ?? ""), [pw, setPw] = useState(demo ? DEMO_PASSWORD : ""), [err, setErr] = useState("");
+  const go = async () => { setErr(""); if (!email || !pw) return setErr("Enter your email and password."); const { error } = await sb().auth.signInWithPassword({ email: email.trim(), password: pw }); if (error) setErr(/invalid/i.test(error.message) ? "That email and password do not match." : /fetch/i.test(error.message) ? "You appear to be offline. Check your connection and try again." : error.message); else { clearChosen(); onDone(); } };
+  return <SignInFrame title={title} sub={sub} aside={aside}><form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void go(); }}><Field label="Email" type="email" value={email} set={setEmail} auto="username" /><Field label="Password" type="password" value={pw} set={setPw} auto="current-password" />{err && <Trouble error={err} />}<Btn label="Sign in" kind="primary" size="lg" wide submit /></form>{demo && <p className="rounded-lg bg-act-soft px-3 py-2">Filled in for {demo.name}, {demo.role.toLowerCase()}. Press Sign in.</p>}{footer}<Link href="/" className="text-ink2 underline underline-offset-2">Choose another demo persona</Link></SignInFrame>;
 }
 
 export function Session({ surface, kind, children, signIn, gate }: { surface: Surface; kind: Me["kind"]; children: ReactNode; signIn: (done: () => void) => ReactNode; gate?: (me: Me) => ReactNode | null }) {
   bindSurface(surface);
   const [me, setMe] = useState<Me | null>(null), [state, setState] = useState<"load" | "out" | "in" | "err">("load"), [err, setErr] = useState(""), [clinicId, setClinicId] = useState(""), [timedOut, setTimedOut] = useState(false);
-  const refresh = useCallback(async () => { bindSurface(surface); const { data } = await sb().auth.getSession(); if (!data.session) { setMe(null); setState("out"); return; } try { const m = await rpc<Me>("emr_me"); setMe(m); setState("in"); setErr(""); } catch (e) { setErr((e as Error).message); setState("err"); } }, [surface]);
+  const refresh = useCallback(async () => { bindSurface(surface); const { data } = await sb().auth.getSession(), want = chosen(); if (data.session && want && data.session.user.email !== want.email) { await sb().auth.signOut({ scope: "local" }); setMe(null); setState("out"); return; } if (data.session) clearChosen(); if (!data.session) { setMe(null); setState("out"); return; } try { const m = await rpc<Me>("emr_me"); setMe(m); setState("in"); setErr(""); } catch (e) { setErr((e as Error).message); setState("err"); } }, [surface]);
   const signOut = useCallback(async () => { bindSurface(surface); await sb().auth.signOut({ scope: "local" }); setMe(null); setState("out"); }, [surface]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved clinic once, after hydration
   useEffect(() => { try { setClinicId(localStorage.getItem("practmd-emr-clinic") ?? ""); } catch {} void refresh(); }, [refresh]);
