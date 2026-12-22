@@ -34,6 +34,10 @@ async function hs256(payload: unknown, secret: string) {
 
 type Line = { speaker: "provider" | "patient"; body: string };
 type Section = { key: string; title: string; hint?: string; text?: string };
+const plain = (h: string) => h.replace(/<\/(p|li|h[1-6])>|<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
+// The headings in the provider's own note are the sections the scribe fills.
+export const sectionsOf = (body: string): Section[] => [...body.matchAll(/<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/g)].map((m, i) => ({ key: `s${i + 1}`, title: plain(m[1]) })).filter((s) => s.title).slice(0, 40);
+const titled = (secs: Section[], d: Record<string, string>) => secs.map((s) => ({ title: s.title, text: d?.[s.key] || "" }));
 
 // Used when no model key is set: files the patient's and provider's own sentences under the closest section.
 // It never infers, summarises or suggests a diagnosis.
@@ -41,7 +45,7 @@ export function basicDraft(sections: Section[], lines: Line[]) {
   const want: [RegExp, RegExp][] = [
     [/plan/i, /\b(we will|we'll|let's|i want you to|next (visit|week|month|session)|follow up|refill|increase|decrease|start(ing)? (you|on|the)|continue|homework|prescri)/i],
     [/risk/i, /\b(suicid|hurt(ing)? (my|your)self|kill|die|dead|harm|safe|hopeless|988)/i],
-    [/medication response|adherence|medication/i, /\b(medication|dose|mg|side effect|pill|taking|sertraline|bupropion|lithium|forget)/i],
+    [/medication response|adherence|^medications?$/i, /\b(medication|dose|mg|side effect|pill|taking|sertraline|bupropion|lithium|forget)/i],
     [/substance/i, /\b(alcohol|drink|cannabis|weed|smok|vap|drug)/i], [/social|family/i, /\b(work|job|wife|husband|partner|mother|father|kids|school|family)/i],
     [/objective|mental status/i, /$^/], [/assessment|response/i, /\b(sounds like|it seems|progress|better than|worse than|improv)/i], [/subjective|history|data|behavior|complaint/i, /./] ];
   const out: Record<string, string> = {}, used = new Set<number>();
@@ -86,11 +90,11 @@ const actions: Record<string, (d: any, token: string) => Promise<unknown>> = {
   },
   async scribe_draft(d, token) {
     const n = (await call(`/rest/v1/emr_notes?id=eq.${encodeURIComponent(d.note)}&select=*`, token))?.[0]; if (!n || n.state !== "draft") throw new Fail("This note cannot be drafted.", 403);
-    if (!n.template?.length) throw new Fail("Choose a note template first.");
+    const secs = sectionsOf(n.body || ""); if (!secs.length) throw new Fail("Add at least one heading to the note, or choose a template. The scribe writes under your headings.");
     const lines: Line[] = await call(`/rest/v1/emr_transcripts?session_id=eq.${encodeURIComponent(d.session)}&select=speaker,body&order=id`, token); if (!lines?.length) throw new Fail("There is no transcript for this visit yet.");
-    if (!env("ANTHROPIC_API_KEY")) return { engine: "basic", sections: basicDraft(n.template, lines), diagnoses: [], follow_ups: [] };
+    if (!env("ANTHROPIC_API_KEY")) return { engine: "basic", sections: titled(secs, basicDraft(secs, lines)), diagnoses: [], follow_ups: [] };
     const items: any[] = await call(`/rest/v1/emr_chart_items?patient_id=eq.${n.patient_id}&status=eq.active&select=kind,data`, token);
-    return { engine: "model", ...(await modelDraft(n.template, lines, items.map((i) => `${i.kind}: ${JSON.stringify(i.data)}`).join("\n"))) };
+    const m = await modelDraft(secs, lines, items.map((i) => `${i.kind}: ${JSON.stringify(i.data)}`).join("\n")); return { ...m, engine: "model", sections: titled(secs, m.sections) };
   },
   async send_mail(_d, token) {
     if (token !== SERVICE) throw new Fail("Not allowed", 403); if (!env("RESEND_API_KEY") || !env("MAIL_FROM")) return { sent: 0, reason: "Mail is not configured" };

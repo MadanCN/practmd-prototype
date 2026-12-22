@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { CalendarCog, CalendarX2, ClipboardList, FileText, ListChecks, MapPin, NotebookPen, ScrollText, Stethoscope, TrendingUp, Users, Waypoints } from "lucide-react";
+import { CalendarCog, CalendarX2, ClipboardList, FileClock, FileText, ListChecks, MapPin, NotebookPen, ScrollText, Stethoscope, TrendingUp, Users, Waypoints } from "lucide-react";
 import { Session, useMe } from "../session";
 import { staffSignIn } from "./StaffHome";
 import Shell from "../Shell";
@@ -10,6 +10,7 @@ import { add, del, list, put, rpc, type Row } from "@/lib/emr/client";
 import { DAYS, MODE, ROLES, day, plain, time, zoneName } from "@/lib/emr/format";
 import { AuditLog, HoursEditor, InviteLink, Many } from "../config/shared";
 import Masters from "../config/Masters";
+import NoteHistory from "../config/NoteHistory";
 import Forms from "../config/Forms";
 import Templates from "../config/Templates";
 import Providers from "../config/Providers";
@@ -20,8 +21,8 @@ function Inner({ s }: { s: string[] }) {
   const { can } = useMe(), b = "/emr/clinic", it = (ok: boolean, href: string, label: string, icon: typeof Users, exact?: boolean) => (ok ? [{ href: b + href, label, icon, exact }] : []);
   const view = s[0] ?? (can("clinics.manage") ? "setup" : can("providers.manage") ? "providers" : "reports");
   if (!["clinics.manage", "providers.manage", "audit.read"].some(can)) return <div className="mx-auto flex max-w-lg flex-col gap-4 p-10"><Note>Clinic Admin is for administrators.</Note><Link href="/emr" className="underline">Go to your workspace</Link></div>;
-  return <Shell app="Clinic Admin" switcher groups={[{ items: [...it(can("clinics.manage"), "", "Setup", ListChecks, true), ...it(can("providers.manage"), "/providers", "Providers", Stethoscope), ...it(can("staff.manage"), "/staff", "Staff", Users)] }, { title: "Scheduling", items: [...it(can("clinics.manage"), "/hours", "Hours and locations", MapPin), ...it(can("masters.manage"), "/visit-types", "Visit types", ClipboardList), ...it(can("clinics.manage"), "/rules", "Booking rules", CalendarCog), ...it(can("masters.manage"), "/holidays", "Holidays and closures", CalendarX2)] }, { title: "Content", items: [...it(can("forms.manage"), "/forms", "Forms", FileText), ...it(can("templates.manage"), "/templates", "Note templates", NotebookPen), ...it(can("masters.manage"), "/masters", "Masters", Waypoints)] }, { title: "Oversight", items: [...it(can("reports.read"), "/reports", "Reports", TrendingUp), ...it(can("audit.read"), "/audit", "Audit log", ScrollText)] }]}>
-    {{ setup: <Setup />, providers: <Providers id={s[1]} />, staff: <Staff />, hours: <HoursPage />, "visit-types": <VisitTypes />, rules: <RulesPage />, holidays: <Holidays />, forms: <Forms />, templates: <Templates />, masters: <Masters base={`${b}/masters`} type={s[1]} />, reports: <Reports />, audit: <Page title="Audit log"><AuditLog /></Page> }[view] ?? <Setup />}</Shell>;
+  return <Shell app="Clinic Admin" switcher groups={[{ items: [...it(can("clinics.manage"), "", "Setup", ListChecks, true), ...it(can("providers.manage"), "/providers", "Providers", Stethoscope), ...it(can("staff.manage"), "/staff", "Staff", Users)] }, { title: "Scheduling", items: [...it(can("clinics.manage"), "/hours", "Hours and locations", MapPin), ...it(can("masters.manage"), "/visit-types", "Visit types", ClipboardList), ...it(can("clinics.manage"), "/rules", "Booking rules", CalendarCog), ...it(can("masters.manage"), "/holidays", "Holidays and closures", CalendarX2)] }, { title: "Content", items: [...it(can("forms.manage"), "/forms", "Forms", FileText), ...it(can("templates.manage"), "/templates", "Note templates", NotebookPen), ...it(can("masters.manage"), "/masters", "Masters", Waypoints)] }, { title: "Oversight", items: [...it(can("reports.read"), "/reports", "Reports", TrendingUp), ...it(can("audit.read"), "/audit", "Audit log", ScrollText), ...it(can("notes.history"), "/notes", "Note history", FileClock)] }]}>
+    {{ setup: <Setup />, providers: <Providers id={s[1]} />, staff: <Staff />, hours: <HoursPage />, "visit-types": <VisitTypes />, rules: <RulesPage />, holidays: <Holidays />, forms: <Forms />, templates: <Templates />, masters: <Masters base={`${b}/masters`} type={s[1]} />, reports: <Reports />, notes: can("notes.history") ? <NoteHistory /> : <Setup />, audit: <Page title="Audit log"><AuditLog /></Page> }[view] ?? <Setup />}</Shell>;
 }
 function Setup() {
   const { clinic, refresh } = useMe(), act = useAct(), { data: r, error, reload } = useLoad(() => rpc<Row>("emr_readiness", { p_clinic: clinic.id }), [clinic.id]), { data: hit } = useLoad(() => rpc<Row[]>("emr_affected", { p_clinic: clinic.id }), [clinic.id]);

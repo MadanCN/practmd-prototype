@@ -28,3 +28,35 @@
 .portal .page { max-width: 1080px; padding-inline: 16px; }
 /* A button keeps its words when a row gets tight. */
 .emr .astryx-button { flex-shrink: 0; }
+
+/* The note document: one long page that reads the same on screen, in history and on paper. */
+.note-text { font-size: 15px; line-height: 24px; outline: none; overflow-wrap: anywhere; }
+.note-text > * + * { margin-top: 8px; }
+.note-text h1, .note-text h2 { font-size: 18px; line-height: 26px; font-weight: 600; margin-top: 24px; }
+.note-text h3 { font-size: 16px; line-height: 24px; font-weight: 600; margin-top: 20px; }
+.note-text h4 { font-size: 15px; line-height: 24px; font-weight: 600; margin-top: 16px; }
+.note-text > :first-child { margin-top: 0; }
+.note-text h2 + p, .note-text h3 + p, .note-text h4 + p { margin-top: 4px; }
+.note-text ul, .note-text ol { padding-inline-start: 24px; } .note-text ul { list-style: disc; } .note-text ol { list-style: decimal; }
+.note-text li + li { margin-top: 2px; }
+.note-text blockquote { border-inline-start: 2px solid var(--color-track); padding-inline-start: 16px; }
+.note-text u { text-underline-offset: 3px; } .note-text a { color: var(--color-accent); text-decoration: underline; }
+.note-text .blank { background: var(--emr-warn-soft); color: var(--emr-warn); border-radius: 3px; padding: 0 2px; }
+.note-text p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--color-text-secondary); float: left; height: 0; pointer-events: none; }
+.emr .note-text:focus-visible { outline: none; }
+.note-edit { margin-top: 20px; } .note-tools { top: 0; } .note-bar ~ .note-sheet .note-tools { top: 52px; }
+
+/* Voice typing: floats above everything, wherever the person left it. */
+.voice { position: fixed; inset: auto; margin: 0; padding: 0; width: max-content; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-background-surface); color: var(--color-text-primary); box-shadow: 0 6px 20px rgb(11 29 63 / .16); font-family: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif; font-size: 14px; line-height: 20px; }
+.voice.on { border-color: var(--color-accent); }
+
+.in-page .note-bar { top: 56px; } .in-page .note-bar ~ .note-sheet .note-tools { top: 108px; }
+.note-print { display: none; }
+@media print {
+  @page { margin: 16mm; }
+  html:has(.note-print), body:has(.note-print) { background: #fff !important; }
+  body:has(.note-print) .emr:not(.note-print), .no-print { display: none !important; }
+  .note-print { display: block; color-scheme: light; min-height: 0; background: #fff; }
+  .note-print .note-sheet { max-width: none; padding: 0; } .note-print .note-sheet > div, .note-print .ProseMirror { padding-inline: 0; min-height: 0 !important; }
+  .note-text h2, .note-text h3, .note-text h4 { break-after: avoid; } .note-sign, .note-head { break-inside: avoid; }
+}

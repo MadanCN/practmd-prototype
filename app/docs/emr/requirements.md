@@ -65,10 +65,15 @@ Admin Console provisions a tenant, the owner signs the agreement and sets up the
 | ID | Requirement | Status |
 |---|---|---|
 | C1 | Patient summary always beside the note: allergies, medications, problems, vitals, scores, last plan | Built |
-| C2 | Providers build, share, copy and order their own templates. A note keeps the version it was written with | Built |
+| C2 | The note is one long rich text document with formatting, headings, details from the chart and blanks marked `***` | Built |
+| C2a | Templates are presets. Their text is copied into the note, they have no versions, and editing one never changes a note | Built |
+| C2b | Clinic, patient, visit and provider details head every note, are fixed at signing, and print with it | Built |
 | C3 | Quick phrases typed with a dot | Built |
-| C4 | Signing is refused until required sections, a diagnosis and a procedure are present and the visit has ended | Built |
-| C5 | Co-signature with return for changes. Signed notes only take addenda | Built |
+| C4 | Signing is refused while a blank is left, a diagnosis or procedure is missing, or the visit is still running | Built |
+| C5 | Co-signature with return for changes. An addendum edits the whole signed note, with a reason | Built |
+| C5a | Providers and staff see only the latest version. The clinic admin and tenant owner can open every version, and each look is logged | Built |
+| C5b | Care coordination and billing roles read signed notes. Front office does not. The owner can switch this off per role | Built |
+| C5c | Voice typing into any box in the app, with speak and mute shortcuts and a control that can be dragged | Part: uses the browser's speech service, which no BAA covers |
 | C6 | Signing creates a charge and, with a return plan, a booking task | Built |
 | C7 | E-prescribing, labs, drug interaction checks | Later |
 

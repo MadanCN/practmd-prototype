@@ -5,6 +5,7 @@ import Link from "next/link";
 import { rpc, sb, useSurfaceClient as bindSurface, type Row, type Surface } from "@/lib/emr/client";
 import { Btn, Field, Loading, Note, Trouble } from "./ui";
 import { Wordmark } from "./Brand";
+import Voice from "./Voice";
 import dynamic from "next/dynamic";
 
 const Riffle = dynamic(() => import("@lucasmarkes/hairline/react").then((m) => m.Riffle), { ssr: false });
@@ -41,5 +42,5 @@ export function Session({ surface, kind, children, signIn, gate }: { surface: Su
   if (wrong) return <div className="mx-auto flex max-w-lg flex-col gap-4 p-10"><Wordmark /><Note>{wrong}</Note><Btn label="Sign out" onClick={signOut} /></div>;
   const clinics = me.clinics ?? [], clinic = clinics.find((c) => c.id === clinicId) ?? clinics[0] ?? {}; setHomeZone(me.provider?.timezone ?? clinic.timezone);
   const v: Ctx = { me, can: (p) => (me.perms ?? []).includes(p), clinic, setClinic: (id) => { setClinicId(id); try { localStorage.setItem("practmd-emr-clinic", id); } catch {} }, refresh, signOut };
-  return <C.Provider value={v}>{gate?.(me) ?? children}</C.Provider>;
+  return <C.Provider value={v}>{gate?.(me) ?? children}<Voice /></C.Provider>;
 }

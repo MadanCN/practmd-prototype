@@ -1,11 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Shield, HeartHandshake, Stethoscope, User, Banknote, Map } from "lucide-react";
+import { ClipboardPlus, Shield, HeartHandshake, Stethoscope, User, Banknote, Map } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PractMdLockup } from "@/components/brand/PractMdLogo";
 
 const ROLES = [
+  {
+    id: "emr",
+    label: "PractMD EMR",
+    description: "The working EMR: sign in as an admin, provider or staff member",
+    icon: ClipboardPlus,
+    href: "/emr",
+    available: true,
+    accent: "teal",
+  },
   {
     id: "admin",
     label: "Admin",

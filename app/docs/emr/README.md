@@ -4,7 +4,7 @@ Five apps on one database: `/emr/admin`, `/emr/hub`, `/emr/clinic`, `/emr/ops`, 
 
 ## Run it
 
-1. Apply `supabase/migrations/0010` to `0013`. They only add tables, functions and one storage bucket whose names start with `emr`.
+1. Apply `supabase/migrations/0010` to `0015`. They only add tables, functions and one storage bucket whose names start with `emr`.
 2. Deploy `supabase/functions/emr-api` with JWT verification off. The function checks the caller itself.
 3. Optional demo tenant: replace `__DEMO_PASSWORD__` in `supabase/seed_emr_demo.sql` and run it. Never run it where real patients exist, and never commit the password.
 4. `npm install && npm run dev`. `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` point the app elsewhere. The fallback in `lib/emr/client.ts` is a publishable key, which is meant to be public: access is decided by row level security.
@@ -22,6 +22,13 @@ LiveKit: `cd infra/livekit`, set `LIVEKIT_DOMAIN`, `LIVEKIT_API_KEY` and `LIVEKI
 ## Test
 
 `psql -f supabase/tests/emr.test.sql` against a seeded database. It runs in a transaction and rolls back.
+
+## Notes
+
+- `emr_notes.body` holds the note as limited HTML. `components/emr/note/Doc.tsx` rebuilds only known tags, so stored markup never runs.
+- A draft is saved as you type, over itself. Signing writes version 1 to `emr_note_versions`. Each addendum adds the next. The table cannot be read or changed directly: `emr_note_history` returns it to the clinic admin and tenant owner and logs the look.
+- An unfinished addendum lives in `emr_note_amendments`, so readers keep seeing the signed note.
+- Voice typing: `components/emr/Voice.tsx`. Alt+V speaks or stops, Alt+M mutes. While someone dictates, the visit scribe in that tab waits.
 
 ## Before real patients
 
