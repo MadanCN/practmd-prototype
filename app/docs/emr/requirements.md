@@ -103,7 +103,9 @@ Admin Console provisions a tenant, the owner signs the agreement and sets up the
 - One **New patients** board replaces separate intake lists. A card moves by itself: signing up, insurance check, ready to book, booked, seen.
 - Work closes itself when the thing it asks for happens. Safety and license work needs a written outcome. Overdue work goes to a supervisor once.
 - Consents and scored forms are accepted by themselves. Only forms marked **Someone must read the answers** make a task.
-- Patients book and move their own visits, inside each provider's hours, license and rules, for visit types and providers the clinic allows. The waitlist holds an offered time.
+- When insurance is resolved, the coordinator gets a **Book the first visit** task with the insurer, copay and care needs.
+- A patient can ask for a time or a move. It is a request: the time is held for up to 72 hours and the coordinator confirms, picks another time, or says no with a reason. A visit exists, and the provider is told, only after the yes. A time the clinic offered from the waitlist needs no second yes.
+- Patients choose only from real openings, inside each provider's hours, license and rules, for visit types and providers the clinic allows. The waitlist holds an offered time.
 - The person who must act is told in the app, and the patient by email and in the portal. People can mute kinds of notice, but not safety alerts.
 - **Team chat** belongs to a patient and is for staff only: replies, mentions, reactions, and pins that show on the chart. No portal function returns it.
 - The chart **Summary** is arranged by each person. Allergies, alerts and pinned notes always stay in the side panel.
