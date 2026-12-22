@@ -1,6 +1,6 @@
 # PractMD EMR (`/emr`)
 
-Five apps on one database: `/emr/admin`, `/emr/hub`, `/emr/clinic`, `/emr/ops`, `/emr/portal/<clinic>`. The rest of the prototype is unchanged. Requirements: [requirements.md](requirements.md).
+Live at https://practmd-prototype.vercel.app/emr. Five apps on one database: `/emr/admin`, `/emr/hub`, `/emr/clinic`, `/emr/ops`, `/emr/portal/<clinic>`. The rest of the prototype is unchanged. Requirements: [requirements.md](requirements.md).
 
 ## Run it
 
