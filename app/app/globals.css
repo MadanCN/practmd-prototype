@@ -1,3 +1,5 @@
+/* Layer order: Astryx (used by /emr) sits between Tailwind's base and utilities. */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
 @import "tailwindcss";
 
 /* Enable class-based dark mode for next-themes */
@@ -34,6 +36,24 @@
   --color-navy-800: #083a72;
   --color-navy-900: #002b61;
   --color-navy-950: #001730;
+
+  /* ── EMR (/emr): names for the Astryx theme tokens in components/emr/theme ─ */
+  --color-ink: var(--color-text-primary);
+  --color-ink2: var(--color-text-secondary);
+  --color-ink3: var(--color-text-disabled);
+  --color-canvas: var(--color-background-body);
+  --color-sheet: var(--color-background-surface);
+  --color-sunk: var(--color-background-muted);
+  --color-rule: var(--color-border);
+  --color-act: var(--color-accent);
+  --color-act-soft: var(--emr-accent-soft);
+  --color-good: var(--emr-good);
+  --color-good-soft: var(--emr-good-soft);
+  --color-warn: var(--emr-warn);
+  --color-warn-soft: var(--emr-warn-soft);
+  --color-bad: var(--emr-bad);
+  --color-bad-soft: var(--emr-bad-soft);
+  --color-navy: #001a57;
 
   /* ── Product section (Roadmap & Priorities, Challenges) — workshop brand ─ */
   --color-pm-navy: #001a57;

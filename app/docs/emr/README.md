@@ -1,0 +1,28 @@
+# PractMD EMR (`/emr`)
+
+Five apps on one database: `/emr/admin`, `/emr/hub`, `/emr/clinic`, `/emr/ops`, `/emr/portal/<clinic>`. The rest of the prototype is unchanged. Requirements: [requirements.md](requirements.md).
+
+## Run it
+
+1. Apply `supabase/migrations/0010` to `0013`. They only add tables, functions and one storage bucket whose names start with `emr`.
+2. Deploy `supabase/functions/emr-api` with JWT verification off. The function checks the caller itself.
+3. Optional demo tenant: replace `__DEMO_PASSWORD__` in `supabase/seed_emr_demo.sql` and run it. Never run it where real patients exist, and never commit the password.
+4. `npm install && npm run dev`. `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` point the app elsewhere. The fallback in `lib/emr/client.ts` is a publishable key, which is meant to be public: access is decided by row level security.
+
+## Function secrets, all optional
+
+| Secret | Without it |
+|---|---|
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Browsers connect to each other directly. Some strict networks will fail |
+| `ANTHROPIC_API_KEY`, `SCRIBE_MODEL` | The scribe sorts what was said into sections and does not rewrite it |
+| `RESEND_API_KEY`, `MAIL_FROM` | No email is sent. Invitation links are copied by hand |
+
+LiveKit: `cd infra/livekit`, set `LIVEKIT_DOMAIN`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`, `docker compose up -d`, open TCP 443 and 7881, UDP 3478 and 50000 to 50200, then set the three secrets with `LIVEKIT_URL=wss://<domain>`.
+
+## Test
+
+`psql -f supabase/tests/emr.test.sql` against a seeded database. It runs in a transaction and rolls back.
+
+## Before real patients
+
+Signed BAAs with every vendor that touches patient data, the real agreement text, email verification at sign-up, multi-factor sign-in, a speech service covered by a BAA, a LiveKit server you control, a security review and a penetration test.

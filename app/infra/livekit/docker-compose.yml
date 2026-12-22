@@ -1,0 +1,17 @@
+# Self-hosted LiveKit (open source, Apache-2.0). Run on a host with a public IP and a DNS name.
+services:
+  livekit:
+    image: livekit/livekit-server:latest # pin a version you have tested before production
+    command: --config /etc/livekit.yaml
+    network_mode: host # WebRTC needs its UDP range reachable
+    restart: unless-stopped
+    volumes: ["./livekit.yaml:/etc/livekit.yaml:ro"]
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
+  caddy:
+    image: caddy:2
+    network_mode: host
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${LIVEKIT_DOMAIN} --to localhost:7880
+    volumes: ["caddy:/data"]
+volumes: { caddy: {} }
