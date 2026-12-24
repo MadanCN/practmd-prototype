@@ -74,6 +74,7 @@ Admin Console provisions a tenant, the owner signs the agreement and sets up the
 | C5a | Providers and staff see only the latest version. The clinic admin and tenant owner can open every version, and each look is logged | Built |
 | C5b | Care coordination and billing roles read signed notes. Front office does not. The owner can switch this off per role | Built |
 | C5c | Voice typing for providers, into any box in their app, with speak and mute shortcuts and a control that can be dragged | Part: uses the browser's speech service, which no BAA covers |
+| C5d | Prior authorization: request, insurer answer, appeal, renewal, visits used and booked, booking hold, number on the claim | Done: worked by hand. Sending requests to insurers electronically is later |
 | C6 | Signing creates a charge and, with a return plan, a booking task | Built |
 | C7 | E-prescribing, labs, drug interaction checks | Later |
 

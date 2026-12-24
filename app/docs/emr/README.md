@@ -4,7 +4,7 @@ Live at https://practmd-prototype.vercel.app/emr. Five apps on one database: `/e
 
 ## Run it
 
-1. Apply `supabase/migrations/0010` to `0017`. They only add tables, functions and one storage bucket whose names start with `emr`.
+1. Apply `supabase/migrations/0010` to `0018`. They only add tables, functions and one storage bucket whose names start with `emr`.
 2. Deploy `supabase/functions/emr-api` with JWT verification off. The function checks the caller itself.
 3. Optional demo tenant: replace `__DEMO_PASSWORD__` in `supabase/seed_emr_demo.sql` and run it. Never run it where real patients exist, and never commit the password. Then run `supabase/seed_emr_demo_journey.sql`, which marks the tenant as a demo and turns on the walkthrough.
 4. `npm install && npm run dev`. `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` point the app elsewhere. The fallback in `lib/emr/client.ts` is a publishable key, which is meant to be public: access is decided by row level security.
