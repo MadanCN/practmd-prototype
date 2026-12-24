@@ -32,7 +32,7 @@ LiveKit: `cd infra/livekit`, set `LIVEKIT_DOMAIN`, `LIVEKIT_API_KEY` and `LIVEKI
 - `emr_notes.body` holds the note as limited HTML. `components/emr/note/Doc.tsx` rebuilds only known tags, so stored markup never runs.
 - A draft is saved as you type, over itself. Signing writes version 1 to `emr_note_versions`. Each addendum adds the next. The table cannot be read or changed directly: `emr_note_history` returns it to the clinic admin and tenant owner and logs the look.
 - An unfinished addendum lives in `emr_note_amendments`, so readers keep seeing the signed note.
-- Voice typing: `components/emr/Voice.tsx`. Alt+V speaks or stops, Alt+M mutes. While someone dictates, the visit scribe in that tab waits.
+- Voice typing: `components/emr/Voice.tsx`, for providers in Ops only. Alt+V speaks or stops, Alt+M mutes. While someone dictates, the visit scribe in that tab waits.
 
 ## Before real patients
 

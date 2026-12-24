@@ -2,6 +2,7 @@
 import { setHomeZone } from "@/lib/emr/format";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { report, rpc, sb, useSurfaceClient as bindSurface, type Row, type Surface } from "@/lib/emr/client";
 import { Btn, Field, Loading, Note, Trouble } from "./ui";
 import { DEMO_PASSWORD, chosen, clearChosen, tabPersona } from "@/lib/emr/demo";
@@ -31,7 +32,7 @@ export function SignIn({ onDone, title, sub, aside, footer }: { onDone: () => vo
 }
 
 export function Session({ surface, kind, children, signIn, gate }: { surface: Surface; kind: Me["kind"]; children: ReactNode; signIn: (done: () => void) => ReactNode; gate?: (me: Me) => ReactNode | null }) {
-  bindSurface(surface);
+  bindSurface(surface); const path = usePathname();
   const [me, setMe] = useState<Me | null>(null), [state, setState] = useState<"load" | "out" | "in" | "err">("load"), [err, setErr] = useState(""), [clinicId, setClinicId] = useState(""), [timedOut, setTimedOut] = useState(false);
   const refresh = useCallback(async () => { bindSurface(surface); const { data } = await sb().auth.getSession(), want = chosen(); if (data.session && want && data.session.user.email !== want.email) { await sb().auth.signOut({ scope: "local" }); setMe(null); setState("out"); return; } if (data.session) clearChosen(); if (!data.session) { setMe(null); setState("out"); return; } try { const m = await rpc<Me>("emr_me"); setMe(m); setState("in"); setErr(""); } catch (e) { setErr((e as Error).message); setState("err"); } }, [surface]);
   const signOut = useCallback(async () => { bindSurface(surface); await sb().auth.signOut({ scope: "local" }); setMe(null); setState("out"); }, [surface]);
@@ -48,5 +49,6 @@ export function Session({ surface, kind, children, signIn, gate }: { surface: Su
   if (wrong) return <div className="mx-auto flex max-w-lg flex-col gap-4 p-10"><Wordmark /><Note>{wrong}</Note><Btn label="Sign out" onClick={signOut} /></div>;
   const clinics = me.clinics ?? [], clinic = clinics.find((c) => c.id === clinicId) ?? clinics[0] ?? {}; setHomeZone(me.provider?.timezone ?? clinic.timezone);
   const v: Ctx = { me, can: (p) => (me.perms ?? []).includes(p), clinic, setClinic: (id) => { setClinicId(id); try { localStorage.setItem("practmd-emr-clinic", id); } catch {} }, refresh, signOut };
-  return <C.Provider value={v}>{gate?.(me) ?? children}<Voice /></C.Provider>;
+  // Voice typing is a provider tool: only in Ops, and only for someone signed in as a provider.
+  return <C.Provider value={v}>{gate?.(me) ?? children}{path?.startsWith("/emr/ops") && me.provider && <Voice />}</C.Provider>;
 }

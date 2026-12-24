@@ -9,7 +9,7 @@ const reach = (t: HTMLElement | null) => { const d = [...document.querySelectorA
 const KEY = "practmd-emr-voice", SPEAK = "Alt+V", MUTE = "Alt+M";
 type At = { x: number; y: number };
 /**
- * Voice typing for the whole app: click any box, press speak, and the words land at the cursor.
+ * Voice typing for providers (Session shows it only to them): click any box, press speak, and the words land at the cursor.
  * The control floats, can be dragged anywhere, and stays there on every screen and in every tab.
  */
 export default function Voice() {
